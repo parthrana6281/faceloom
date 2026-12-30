@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Faceloom</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find every photo a face appears in. Faceloom matches faces across your own photos, on your own device. Built by Parth Rana.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Familjen+Grotesk:wght@500;700&display=swap">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--petrol:#06363b;--deep:#042a2e;--line:#1d5559;--apricot:#f0b78f;--pale:#ffe6d3;--hot:#ff5a3a;
+--paper:light-dark(#fff,#092326);--ink:light-dark(#06282c,#f6ede6);--soft:light-dark(#4b6568,#a9c0c0);--rule:light-dark(#cfdcdc,#24494c);--fill:light-dark(#eaf1f0,#113236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16.5px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.logo{font-family:"Familjen Grotesk","Atkinson Hyperlegible",system-ui,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,46px)}h3{font-size:21px;letter-spacing:-.01em}p{margin:0;max-width:64ch}a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+button,.btn{font:700 16px/1.2 "Atkinson Hyperlegible",system-ui,sans-serif;min-height:44px;padding:10px 18px;border:2px solid currentColor;border-radius:4px;background:none;color:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}:focus-visible{outline:3px solid var(--hot);outline-offset:3px}[hidden]{display:none!important}
+body.checking [data-v=home],body:not(.checking) [data-v=check]{display:none!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--petrol);color:var(--pale);position:relative}
+.top header{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;padding:16px max(5vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-size:25px;text-decoration:none;margin-right:auto}
+.top nav{display:flex;flex-wrap:wrap;gap:0 22px}.top nav a{padding:10px 0;text-decoration:none}.top nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);padding-left:max(5vw,16px,calc(50vw - 620px));align-items:stretch}
+.lead{padding:clamp(10px,2.4vw,36px) 0 clamp(32px,4vw,60px);display:grid;gap:20px;align-content:center}
+.lead h1{font-size:clamp(36px,4.7vw,60px);color:#fff}.lead>p{font-size:18px;max-width:46ch}
+.stage{position:relative;min-height:600px}.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;right:max(16px,2vw);bottom:16px;background:var(--deep);padding:5px 11px;font-size:14px;border-radius:3px}
+.tool{background:var(--deep);border-radius:6px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 16px;padding:18px;border-bottom:1px solid var(--line);align-items:center}
+.row.over{background:#0c4a4f}.slot{width:64px;height:76px;border-radius:3px;background:var(--petrol);display:grid;place-items:center;overflow:hidden;grid-row:span 2}
+.slot canvas{width:100%;height:100%;object-fit:cover}.slot svg{width:34px;stroke:var(--apricot);fill:none;stroke-width:2}
+.row h3{color:#fff}.row small{font-size:15px;color:#b9d0cf;display:block}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts button{padding:8px 14px;border-width:1.5px;border-color:#5f8f91;color:var(--pale)}.acts button:hover{border-color:var(--apricot)}
+.acts .face{padding:0;width:52px;height:60px;overflow:hidden;border-color:transparent}.acts .face canvas{width:100%;height:100%;object-fit:cover;display:block}.acts .face[aria-pressed=true]{border:3px solid var(--hot)}
+.go{padding:18px;display:grid;gap:14px}.go label{display:grid;grid-template-columns:24px 1fr;gap:12px;font-size:15.5px;cursor:pointer}
+.go input{width:24px;height:24px;margin:0;accent-color:var(--hot)}.go>div{display:flex;flex-wrap:wrap;gap:10px}
+.main{background:var(--hot);border-color:var(--hot);color:#240800;flex:1 1 180px}.main:hover:not(:disabled){background:#ff7558}.quiet{border-color:transparent;color:var(--apricot);text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
+.prog{height:6px;background:var(--petrol);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--apricot);transition:width .2s}
+#say,#sayC{font-size:15.5px;min-height:24px}#say.bad,#sayC.bad{color:#ffb7a5}.sheet{position:absolute;inset:0;display:grid;grid-template:repeat(2,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:4px}.stage .sheet canvas{position:static;background:var(--deep)}.acts .face img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);padding-inline:max(5vw,16px);gap:0}.lead{display:contents}.lead h1{padding-top:6px}.lead>p{padding:14px 0 6px}.stage{order:1;min-height:min(92vw,470px);margin-inline:calc(-1*max(5vw,16px))}.tool{order:2;margin-bottom:36px;margin-top:-1px}.hero h1,.hero .lead>p{order:0}.top nav{gap:0 16px;font-size:15px}}@media(max-width:430px){.top nav{gap:0 12px;font-size:14px}}
+</style>
+<div class="top" id="top">
+<header>
+ <a class="logo" href="#top"><svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke-width="2.6" aria-hidden="true"><path stroke="#a8603c" d="M3 0v34"/><path stroke="#cf8a5f" d="M9 0v6c0 4-4 6-4 11s4 6 4 10v7"/><path stroke="#f0b78f" d="M15 0v4c0 5-5 6-5 13s5 7 5 12v5"/><path stroke="#ffe6d3" d="M21 0v5c0 4 6 8 6 11 0 2-3 2-3 4 0 4-3 4-3 8v6"/><path stroke="#ff5a3a" d="M28 0v7M28 27v7"/></svg>Faceloom</a>
+ <nav aria-label="Main"><a href="#check-a-profile">Check a profile</a><a href="#how">How it works</a><a href="#scores">Scores</a><a href="#online">Photos online</a><a href="#questions">Questions</a></nav>
+</header>
+<div class="hero" data-v="home">
+ <div class="lead">
+  <h1>Find every photo a face appears in</h1>
+  <p>Add one photo of a face, then the pictures you want to look through. Faceloom scores every match from 0 to 100, and nothing leaves your device.</p>
+  <div class="tool">
+   <div class="row" id="dropQ"><div class="slot" id="qSlot"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M7 15c0-8 4-12 10-12s10 4 10 12-4 15-10 15S7 23 7 15zM2 39c2-5 7-7 10-7h10c3 0 8 2 10 7"/></svg></div>
+    <div><h3>The face to find</h3><small id="qNote">One clear, front-facing photo works best. Drop it here or choose a file.</small></div>
+    <div class="acts" id="qActs"><button type="button" id="pickQ">Choose photo</button></div></div>
+   <div class="row" id="dropL"><div class="slot" id="lSlot"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M3 13h22v22H3zM9 13V7h22v22h-6M7 31l6-8 4 5 3-3 4 6"/></svg></div>
+    <div><h3>The photos to look through</h3><small id="lNote">Add as many as you like. Group photos are fine.</small></div>
+    <div class="acts"><button type="button" id="pickL">Add photos</button><button type="button" id="pickF">Add a folder</button><button type="button" id="clearL" hidden>Clear</button></div></div>
+   <div class="go">
+    <label for="ok"><input type="checkbox" id="ok"><span>These photos are mine to use, and I’m not using this to track or identify a stranger.</span></label>
+    <div><button type="button" class="main" id="run">Find matches</button><button type="button" class="quiet" id="demo">Try it with example faces</button><button type="button" id="stop" hidden>Stop</button></div>
+    <div class="prog" id="prog" hidden><i></i></div>
+    <div id="say" role="status" aria-live="polite">The first search downloads the matching engine, about 17 MB.</div>
+   </div>
+  </div>
+ </div>
+ <div class="stage"><canvas id="stage" role="img" aria-label="A portrait of a face drawn in vertical skin-toned threads"></canvas><div class="tag" id="tag" hidden></div></div>
+</div>
+<div class="hero" data-v="check">
+ <div class="lead">
+  <h1>Check a suspicious profile</h1>
+  <p>Add the pictures from a profile you’re unsure about. Faceloom checks whether they look like one person, then shows you how to find out more.</p>
+  <div class="tool">
+   <div class="row" id="dropC"><div class="slot" id="cSlot"><svg viewBox="0 0 34 40" aria-hidden="true"><path d="M4 5h26v30H4zM17 11c3.5 0 5 2.5 5 5.5S20 23 17 23s-5-3.5-5-6.5S13.5 11 17 11zM8 35c1-5 4-7 9-7s8 2 9 7"/></svg></div>
+    <div><h3>Pictures from the profile</h3><small id="cNote">Add two or more. Saved pictures and screenshots both work, and you can paste them too.</small></div>
+    <div class="acts" id="cActs"><button type="button" id="pickC">Add pictures</button><button type="button" id="clearC" hidden>Clear</button></div></div>
+   <div class="go">
+    <div><button type="button" class="main" id="runC">Check pictures</button><button type="button" class="quiet" id="demoC">Try an example profile</button></div>
+    <div class="prog" id="progC" hidden><i></i></div>
+    <div id="sayC" role="status" aria-live="polite">Pictures stay on your device. The first check downloads about 17 MB.</div>
+   </div>
+  </div>
+ </div>
+ <div class="stage"><div class="sheet" id="sheet" role="img" aria-label="Six portraits drawn in threads. Five show one person and the last one shows somebody else"></div></div>
+</div>
+<input type="file" id="fC" accept="image/*" multiple hidden aria-label="Pictures from the profile"><input type="file" id="fQ" accept="image/*" hidden aria-label="Photo of the face to find"><input type="file" id="fM" accept="image/*" multiple hidden aria-label="More photos of the same person"><input type="file" id="fL" accept="image/*" multiple hidden aria-label="Photos to look through"><input type="file" id="fF" webkitdirectory multiple hidden aria-label="Folder to look through">
+</div>
+
+<style>
+#results .head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding:14px 0;border-block:1px solid var(--rule)}
+.bar label{display:flex;align-items:center;gap:10px}.bar input[type=range]{accent-color:var(--hot);width:150px;height:44px}.bar output{font-weight:700;min-width:2ch}
+.bar select{font:inherit;min-height:44px;padding:6px 10px;border:1.5px solid var(--soft);border-radius:4px;background:var(--paper);color:var(--ink)}#copy{margin-left:auto}
+.tabs{display:flex}.tabs button{border-color:var(--ink);border-radius:0}.tabs button+button{margin-left:-2px}.tabs [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.grp{margin-top:34px}.grp>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:14px}.grp span{color:var(--soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:22px 16px}
+.card{padding:0;border:0;text-align:left;font-weight:400;line-height:1.4;border-radius:0;display:block;width:100%;align-self:start}.card canvas{width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:4px;background:var(--fill)}
+.card:hover canvas{outline:3px solid var(--hot)}.card .num{font-size:34px;margin-top:10px}.card .m{height:7px;background:var(--fill);margin:7px 0 8px}.card .m i{display:block;height:100%;background:#cf8a5f}.card.top1 .m i{background:var(--hot)}
+.card em{font-style:normal;font-size:15px;color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.person .cards{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.none{background:var(--fill);padding:26px;margin-top:28px;border-radius:4px}#skipped{margin-top:32px;color:var(--soft)}#skipped summary{cursor:pointer;min-height:44px;padding-top:10px}
+dialog{border:0;padding:0;width:min(920px,94vw);max-height:92vh;background:var(--paper);color:var(--ink);border-radius:6px;overflow:auto}dialog::backdrop{background:#021a1ddd}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--petrol)}.pair figure{margin:0;color:var(--pale)}.pair canvas{width:100%;display:block;aspect-ratio:1}.pair figcaption{padding:9px 14px;font-size:15px;overflow-wrap:anywhere}
+.info{padding:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 26px;align-items:center}.info .num{font-size:74px;grid-row:span 2}.info .acts{grid-column:1/-1;margin-top:12px}.info .acts button{color:inherit;border-color:var(--soft)}
+#full{width:100%;display:block}@media(max-width:520px){.info{grid-template-columns:1fr}.info .num{font-size:56px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.person .cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<section class="band" data-v="home" id="results" hidden><div class="in">
+ <div class="head"><div><h2 id="rTitle" tabindex="-1">Results</h2><p id="rSub" style="margin-top:10px"></p></div>
+ <div class="tabs" role="group" aria-label="View"><button type="button" id="vM" aria-pressed="true">Matches</button><button type="button" id="vP" aria-pressed="false">Everyone</button></div></div>
+ <div class="bar" id="bar"><label for="min">Show scores from <input type="range" id="min" min="0" max="95" step="5" value="50"><output id="minO" for="min">50</output></label>
+ <label for="sort">Sort by <select id="sort"><option value="score">Best match</option><option value="name">File name</option><option value="time">Newest photo</option></select></label><button type="button" id="copy">Copy list</button></div>
+ <div id="list"></div><details id="skipped" hidden><summary></summary><div></div></details>
+</div></section>
+<dialog id="dlg" aria-labelledby="dV"><div class="pair"><figure><canvas id="dA" width="560" height="560"></canvas><figcaption id="dL">The face you added</figcaption></figure><figure><canvas id="dB" width="560" height="560"></canvas><figcaption id="dN"></figcaption></figure></div>
+ <div class="info"><div class="num" id="dS"></div><h3 id="dV"></h3><p id="dT"></p><div class="acts"><button type="button" id="dPrev">Previous</button><button type="button" id="dNext">Next</button><button type="button" id="dPts" aria-pressed="true">Hide points</button><button type="button" id="dFull">Show whole photo</button><button type="button" id="dClose">Close</button></div></div><canvas id="full" hidden></canvas></dialog>
+
+<style>
+#how{background:var(--apricot);color:#06282c}.steps{list-style:none;padding:0;margin:clamp(26px,3vw,44px) 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.steps canvas{width:100%;aspect-ratio:5/6;display:block;background:var(--petrol);border-radius:4px}.steps h3{margin:16px 0 6px}.steps p{font-size:16px}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.steps{gap:22px 12px}.steps h3{font-size:19px}}
+</style>
+<section class="band" data-v="home" id="how"><div class="in"><h2>From a photo to a score in four steps</h2>
+<ol class="steps">
+<li><canvas id="s1"></canvas><h3>Find the face</h3><p>A detector looks for faces and boxes each one, including every face in a group photo.</p></li>
+<li><canvas id="s2"></canvas><h3>Map 68 points</h3><p>Eyes, brows, nose, lips and jaw are traced so the face can be straightened and centred.</p></li>
+<li><canvas id="s3"></canvas><h3>Weave a faceprint</h3><p>A neural network turns the face into 128 numbers. Here is one, drawn as 128 threads.</p></li>
+<li><canvas id="s4"></canvas><h3>Compare the threads</h3><p>Two photos of one person line up, as on top. Two different people drift apart, as below.</p></li>
+</ol></div></section>
+
+<style>
+.scale{display:grid;grid-template-columns:50fr 15fr 15fr 20fr;margin:clamp(26px,3vw,44px) 0 0;gap:0}.scale>div{padding-right:18px}.scale i{display:block;height:74px;margin-right:-18px;margin-bottom:12px}
+.scale .num{font-size:clamp(24px,2.5vw,34px);white-space:nowrap;margin-bottom:4px}.scale p{font-size:16px;margin-top:6px}.scale>div:nth-child(1) i{background:var(--fill)}.scale>div:nth-child(2) i{background:#ffd9bd}.scale>div:nth-child(3) i{background:#e49a6c}.scale>div:nth-child(4) i{background:var(--hot)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px clamp(24px,5vw,72px);margin-top:44px;padding-top:26px;border-top:1px solid var(--rule)}
+@media(max-width:900px){.scale{grid-template-columns:1fr;gap:16px}.scale>div{display:grid;grid-template-columns:84px 1fr;gap:0 18px;padding:0}.scale i{margin:0;height:100%;min-height:74px;grid-row:span 3}.two{grid-template-columns:1fr}}
+</style>
+<section class="band" data-v="home" id="scores"><div class="in"><h2>What a score tells you</h2>
+<div class="scale">
+<div><i></i><div class="num">0 to 49</div><h3>Different person</h3><p>Hidden unless you move the slider.</p></div>
+<div><i></i><div class="num">50 to 64</div><h3>Possible</h3><p>Often a relative or lookalike.</p></div>
+<div><i></i><div class="num">65 to 79</div><h3>Likely</h3><p>Compare both faces yourself.</p></div>
+<div><i></i><div class="num">80 to 100</div><h3>Strong</h3><p>Very similar faces. Still not proof.</p></div></div>
+<div class="two"><p><b>A score measures likeness, not identity.</b> Low light, side views, sunglasses, old photos and family resemblance all move it. Tests by the US standards body NIST have found that error rates in face matching also vary with age, sex and ethnicity.</p>
+<p><b>Never use a score to decide about someone.</b> Faceloom isn’t made for hiring, renting, lending, insurance, policing or naming a stranger. A wrong match can do real harm to the person in the picture.</p></div>
+</div></section>
+
+<style>
+#online{background:var(--petrol);color:var(--pale)}#online h2{color:#fff}#online .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:30px clamp(28px,6vw,90px)}#online p{margin-top:16px}
+.links{list-style:none;margin:0;padding:0}.links li{border-top:1px solid var(--line);padding:18px 0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 24px}.links li:last-child{border-bottom:1px solid var(--line)}.links a{font:700 21px/1.2 "Familjen Grotesk",system-ui,sans-serif;color:var(--apricot)}.links p{margin:0!important;font-size:16px}
+@media(max-width:820px){#online .in,.links li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" data-v="home" id="online"><div class="in"><div><h2>Is someone using your photo online?</h2><p>Faceloom doesn’t search the internet. These services help when a picture of you turns up where it shouldn’t.</p></div>
+<ul class="links">
+<li><a href="#check-a-profile">Check a profile</a><p>Met someone online? See whether their pictures show one person, and what to do next.</p></li>
+<li><a href="https://tineye.com">TinEye</a><p>Finds copies of the same picture on public web pages. It matches images, not faces.</p></li>
+<li><a href="https://stopncii.org">StopNCII</a><p>Helps adults stop intimate images from being shared on participating platforms.</p></li>
+<li><a href="https://takeitdown.ncmec.org">Take It Down</a><p>The same kind of help for images taken when someone was under 18.</p></li>
+<li><a href="https://reportfraud.ftc.gov">ReportFraud</a><p>The US government’s form for reporting romance scams and impersonation.</p></li></ul></div></section>
+
+<style>
+#questions .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:26px clamp(28px,6vw,90px)}#questions details{border-top:1px solid var(--rule)}#questions details:last-child{border-bottom:1px solid var(--rule)}
+#questions summary{cursor:pointer;font:700 20px/1.25 "Familjen Grotesk",system-ui,sans-serif;padding:18px 0;min-height:44px}#questions details p{padding:0 0 20px}
+footer{background:var(--deep);color:var(--pale);padding:34px max(5vw,16px)}footer .in{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:center;justify-content:space-between}footer b{color:#fff}
+@media(max-width:820px){#questions .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" data-v="home" id="questions"><div class="in"><h2>Questions people ask first</h2><div>
+<details open><summary>Where do my photos go?</summary><p>Nowhere. The matching engine downloads to your browser and runs there. Photos, faceprints and results stay in this tab, and closing it clears them.</p></details>
+<details><summary>Can it tell me who a stranger is?</summary><p>No. It only compares a face with photos you add yourself. It has no database of people and doesn’t look at social media or websites.</p></details>
+<details><summary>What can I use it for?</summary><p>Finding one person across a wedding or school album, sorting old family pictures, pulling every photo of yourself from a folder, or checking whether two pictures you hold show the same person.</p></details>
+<details><summary>How do I get the most accurate results?</summary><p>Start with a sharp, well-lit photo where the face looks at the camera. Then use “Add more of them” for two or three others from different days or angles. Scores become an average across all of them. A photo that doesn’t look like the first face is left out.</p></details>
+<details><summary>Does it cost anything?</summary><p>No. There are no credits, no account and no payment of any kind.</p></details>
+<details><summary>Why was a photo skipped?</summary><p>Either no face was large and clear enough to read, or the browser couldn’t open the file. JPEG, PNG and WebP always work. iPhone HEIC files open in Safari but not in most other browsers, so export those as JPEG first.</p></details>
+<details><summary>What is it built on?</summary><p>The open-source face-api library by Vladimir Mandic, under the MIT licence. The portraits on this site are computed from formulas, so none of them show a real person.</p></details>
+</div></div></section>
+<style>
+.verdict{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px clamp(28px,6vw,90px);align-items:end}.verdict p{font-size:18px}
+.tagline{font-weight:700;margin:10px 0 2px}.bad .tagline{color:light-dark(#c2310f,#ff8a70)}
+</style>
+<section class="band" data-v="check" id="cResult" hidden><div class="in"><div class="verdict"><h2 id="cTitle" tabindex="-1"></h2><p id="cText"></p></div><div id="cList"></div></div></section>
+
+<style>
+#next{background:var(--apricot);color:#06282c}.todo{list-style:none;padding:0;margin:clamp(24px,3vw,40px) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+.todo li{border-top:4px solid #06282c;padding-top:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}.todo h3{font-size:25px}.todo q{display:block;background:#ffe6d3;padding:14px 16px;border-radius:4px;quotes:none}.todo .btn{text-decoration:none;display:inline-block;margin-top:auto}.todo button{margin-top:auto}
+@media(max-width:860px){.todo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" data-v="check" id="next"><div class="in"><h2>Three things to do next</h2>
+<ol class="todo">
+<li><h3>Search for each picture</h3><p>Save the picture, or crop a screenshot to it, and upload it to TinEye. If it shows up under another name, the profile is very likely using someone else’s photos. No results doesn’t mean it’s genuine.</p><a class="btn" href="https://tineye.com">Open TinEye</a></li>
+<li><h3>Ask for a live video call</h3><p>Ask for something unplanned, so a recorded clip won’t work. Take a screenshot and add it above to see whether it matches the profile.</p><q id="ask">Can we do a quick video call now? Wave, then turn your head all the way to the side so I know it’s you.</q><button type="button" id="copyAsk">Copy message</button></li>
+<li><h3>Don’t send anything yet</h3><p>Hold off on money, gift cards, codes, documents and private pictures until you’ve met safely in person. Tell a friend what’s going on. Someone outside it often spots a problem sooner.</p></li>
+</ol></div></section>
+
+<style>
+#signs .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:30px clamp(28px,5vw,76px);align-items:start}#signs fieldset{border:0;margin:26px 0 0;padding:0}#signs legend{font:700 21px/1.2 "Familjen Grotesk",system-ui,sans-serif;padding:0 0 8px}
+#signs label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--rule);cursor:pointer}#signs input{width:24px;height:24px;margin:0;accent-color:var(--hot)}
+.answer{background:var(--fill);padding:clamp(20px,2.6vw,34px);border-radius:6px;position:sticky;top:20px;display:grid;gap:14px}.answer h3{font-size:clamp(25px,2.6vw,33px)}.answer.stop{background:var(--hot);color:#240800}.answer.slow{background:#ffd9bd;color:#06282c}.answer button{justify-self:start}
+@media(max-width:860px){#signs .in{grid-template-columns:minmax(0,1fr)}.answer{position:static}}
+</style>
+<section class="band" data-v="check" id="signs"><div class="in"><div><h2>What has this person done?</h2>
+<fieldset><legend>Any one of these means stop</legend>
+<label for="g1"><input type="checkbox" id="g1" data-stop><span>Asked for money, gift cards, crypto, a wire transfer or a payment app</span></label>
+<label for="g2"><input type="checkbox" id="g2" data-stop><span>Offered to help you invest, or showed you big profits</span></label>
+<label for="g3"><input type="checkbox" id="g3" data-stop><span>Asked you to receive or pass on money or packages</span></label>
+<label for="g4"><input type="checkbox" id="g4" data-stop><span>Asked for a login code, a password, or a picture of your ID or bank card</span></label>
+<label for="g5"><input type="checkbox" id="g5" data-stop><span>Threatened to share private pictures or messages</span></label></fieldset>
+<fieldset><legend>These are reasons to slow down</legend>
+<label for="w1"><input type="checkbox" id="w1"><span>Won’t video call or meet, or always cancels</span></label>
+<label for="w2"><input type="checkbox" id="w2"><span>Says they’re overseas, in the military or on an oil rig</span></label>
+<label for="w3"><input type="checkbox" id="w3"><span>Said they love you before you’d met</span></label>
+<label for="w4"><input type="checkbox" id="w4"><span>Pushed you to leave the app and chat somewhere else</span></label>
+<label for="w5"><input type="checkbox" id="w5"><span>Changes their story about their age, job or location</span></label>
+<label for="w6"><input type="checkbox" id="w6"><span>Asked you to keep them a secret</span></label></fieldset></div>
+<div class="answer" id="answer" role="status" aria-live="polite"><h3 id="aT">Tick anything that has happened</h3><p id="aP">The answer here changes as you go. Nothing you tick is saved or sent.</p><button type="button" id="copyC">Copy a summary</button></div>
+</div></section>
+
+<style>
+#help{background:var(--petrol);color:var(--pale)}#help h2{color:#fff}#help .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:30px clamp(28px,6vw,90px)}#help .in>div p{margin-top:16px}
+@media(max-width:820px){#help .in{grid-template-columns:minmax(0,1fr)}}
+.can{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px clamp(24px,4vw,56px);margin-top:26px}.can p{margin-top:8px}@media(max-width:820px){.can{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" data-v="check" id="help"><div class="in"><div><h2>Where to get help</h2><p><b>Already paid?</b> Call your bank or the payment company now, say you paid a scammer and ask for the money back.</p><p><b>Being threatened?</b> Don’t pay and don’t reply. Keep the messages and tell someone you trust. This is a crime against you, not your fault.</p></div>
+<ul class="links">
+<li><a href="https://reportfraud.ftc.gov">ReportFraud</a><p>Report a scam to the US Federal Trade Commission. Report the profile inside the app where you met, too.</p></li>
+<li><a href="https://www.ic3.gov">FBI IC3</a><p>The FBI’s form for internet crime, including scams and threats.</p></li>
+<li><a href="https://stopncii.org">StopNCII</a><p>Helps adults stop intimate images from being shared.</p></li>
+<li><a href="https://takeitdown.ncmec.org">Take It Down</a><p>The same help for images taken when someone was under 18.</p></li>
+<li><a href="https://consumer.ftc.gov/articles/what-know-about-romance-scams">FTC guide</a><p>The official advice on romance scams that the signs on this page draw on.</p></li></ul></div></section>
+<section class="band" data-v="check" id="limits"><div class="in"><h2>What this check can’t tell you</h2><div class="can">
+<div><h3>Whether the person is real</h3><p>Matching pictures can all be stolen from one person’s account.</p></div>
+<div><h3>Whether AI made a picture</h3><p>A set of made-up faces can look like one person.</p></div>
+<div><h3>Who is in the pictures</h3><p>It never names anyone. Whoever is pictured may be a victim too, so don’t accuse or contact them.</p></div></div></div></section>
+<footer><div class="in"><span class="logo">Faceloom</span><span>Built by <b>Parth Rana</b></span><a href="#top">Back to the matcher</a></div></footer>
+
+<script src="sculpt.js"></script>
+<script src="app.js"></script>
+<script src="profile.js"></script>
+</body></html>
