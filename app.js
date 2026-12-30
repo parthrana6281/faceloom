@@ -37,16 +37,18 @@ let ready; const watching = new Set();
 // ui is whichever tool is waiting: it shows the download as it happens
 const engine = async (ui = { say, progress }) => { watching.add(ui); try { return await (ready ||= load()); } finally { watching.delete(ui); } };
 const load = () => (async () => {
-  if (!window.faceapi) await new Promise((ok, no) => { const s = el('script'); s.src = 'vendor/face-api.js'; s.onload = ok; s.onerror = () => no(Error('engine')); document.head.append(s); });
+  // works whether the engine files sit in vendor/ and models/ or loose beside index.html
+  const script = src => new Promise((ok, no) => { const s = el('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('engine')); document.head.append(s); });
+  if (!window.faceapi) await script('vendor/face-api.js').catch(() => script('face-api.js'));
   // use the graphics chip when there is one, otherwise the ordinary processor: slower, same results
   const { tf } = faceapi, fast = document.createElement('canvas').getContext('webgl');
   if (!fast || !await tf.setBackend('webgl').catch(() => false)) await tf.setBackend('cpu');
   await tf.ready();
   const total = NETS.reduce((a, n) => a + n[2], 0); let got = 0;
   // each network's weights are stored as base64 text in a .json file, so any host will serve them
-  const lost = () => { throw Error('engine'); }, grab = async url => { const r = await fetch(url).catch(lost); return r.ok ? r : lost(); };
+  const lost = () => { throw Error('engine'); }, grab = async name => { for (const dir of ['models/', '']) { const r = await fetch(dir + name).catch(lost); if (r.ok) return r; } return lost(); };
   for (const [net, file] of NETS) {
-    const manifest = await (await grab(`models/${file}-weights_manifest.json`)).json().catch(lost), rd = (await grab(`models/${file}.json`)).body.getReader(), parts = [];
+    const manifest = await (await grab(`${file}-weights_manifest.json`)).json().catch(lost), rd = (await grab(`${file}.json`)).body.getReader(), parts = [];
     for (;;) { const { done, value } = await rd.read().catch(lost); if (done) break; parts.push(value); got += value.length; for (const ui of watching) { ui.progress(got / total); ui.say(`Getting the matching engine ready, ${(got / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB. This happens once.`); } }
     const raw = atob(JSON.parse(await new Blob(parts).text())[0].weights), bytes = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
